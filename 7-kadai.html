@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>書籍管理システム</title>
+
+<!-- DataTables CSS -->
+<link rel="stylesheet"
+href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Noto Sans JP", sans-serif;
+    background: #f3f5f8;
+    color: #263445;
+}
+
+header {
+    background: #243b53;
+    color: white;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0 0 10px;
+    font-size: 28px;
+}
+
+header p {
+    margin: 0;
+    color: #d9e2ec;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.summary-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #0000000a;
+}
+
+.summary-card p {
+    color: #718096;
+    margin: 0 0 10px;
+}
+
+.summary-card h2 {
+    margin: 0;
+    color: #243b53;
+    font-size: 25px;
+}
+
+.table-box {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #0000000a;
+    overflow-x: auto;
+}
+
+.table-box h2 {
+    margin-top: 0;
+}
+
+.filter-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+select {
+    padding: 10px 15px;
+    border: 1px solid #ccd5df;
+    border-radius: 6px;
+    background: white;
+    font-size: 14px;
+}
+
+table {
+    width: 100%;
+}
+
+thead th {
+    background: #eaf0f6 !important;
+    color: #243b53 !important;
+}
+
+tbody tr:hover {
+    background: #f0f6fc !important;
+}
+
+.price {
+    color: #247a59;
+    font-weight: bold;
+}
+
+.genre {
+    display: inline-block;
+    background: #e8eff8;
+    color: #31577b;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+footer {
+    text-align: center;
+    color: #8995a3;
+    padding: 30px;
+    font-size: 13px;
+}
+
+@media(max-width: 650px) {
+    .summary {
+        grid-template-columns: 1fr;
+    }
+
+    .table-box {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>📚 書籍管理システム</h1>
+    <p>BOOK MANAGEMENT DATABASE</p>
+    <p>お気に入りの本を管理するデータベース</p>
+</header>
+
+<div class="container">
+
+    <!-- 集計表示 -->
+    <div class="summary">
+
+        <div class="summary-card">
+            <p>📖 登録書籍数</p>
+            <h2 id="totalBooks">0 冊</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>💰 平均価格</p>
+            <h2 id="averagePrice">0 円</h2>
+        </div>
+
+        <div class="summary-card">
+            <p>🏆 最高価格</p>
+            <h2 id="maxPrice">0 円</h2>
+        </div>
+
+    </div>
+
+    <div class="table-box">
+
+        <h2>📋 書籍一覧</h2>
+
+        <!-- ジャンル検索 -->
+        <div class="filter-area">
+            <label for="genreFilter">ジャンルで絞り込み：</label>
+
+            <select id="genreFilter">
+                <option value="">すべてのジャンル</option>
+                <option value="小説">小説</option>
+                <option value="ミステリー">ミステリー</option>
+                <option value="ファンタジー">ファンタジー</option>
+                <option value="科学">科学</option>
+                <option value="ビジネス">ビジネス</option>
+                <option value="歴史">歴史</option>
+                <option value="自己啓発">自己啓発</option>
+                <option value="エッセイ">エッセイ</option>
+            </select>
+        </div>
+
+        <table id="bookTable" class="display">
+            <thead>
+                <tr>
+                    <th>書籍名</th>
+                    <th>著者名</th>
+                    <th>ジャンル</th>
+                    <th>出版年</th>
+                    <th>価格</th>
+                </tr>
+            </thead>
+        </table>
+
+    </div>
+
+</div>
+
+<footer>
+    © 2026 BOOKSHELF - 書籍管理システム
+</footer>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<!-- DataTables JS -->
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+
+<script>
+
+// 書籍データ（すべて架空のデータ）
+const books = [
+    {name:"星降る図書館", author:"朝倉 美月", category:"ファンタジー", year:2024, price:1800},
+    {name:"最後の手紙", author:"水野 透", category:"ミステリー", year:2023, price:1500},
+    {name:"海辺のカフェ", author:"春野 さくら", category:"小説", year:2022, price:1200},
+    {name:"AIと未来の暮らし", author:"森川 悠", category:"科学", year:2025, price:2200},
+    {name:"成功する習慣", author:"高瀬 陽斗", category:"ビジネス", year:2021, price:1650},
+    {name:"月夜の冒険者", author:"白石 玲奈", category:"ファンタジー", year:2024, price:1900},
+    {name:"消えた時計塔", author:"黒田 蒼", category:"ミステリー", year:2020, price:1400},
+    {name:"日本の城と歴史", author:"藤原 拓海", category:"歴史", year:2019, price:2800},
+    {name:"心を整える時間", author:"小川 葵", category:"自己啓発", year:2023, price:1300},
+    {name:"雨の日の物語", author:"桜井 凛", category:"小説", year:2021, price:1100},
+    {name:"宇宙の不思議", author:"星野 大地", category:"科学", year:2025, price:2400},
+    {name:"夢を追いかけて", author:"山岸 美咲", category:"エッセイ", year:2022, price:1450},
+    {name:"王国の秘密", author:"橘 颯太", category:"ファンタジー", year:2020, price:1750},
+    {name:"真夜中の推理", author:"相沢 未来", category:"ミステリー", year:2024, price:1600},
+    {name:"お金の基本", author:"大野 蓮", category:"ビジネス", year:2023, price:1980},
+    {name:"戦国時代の謎", author:"伊藤 海斗", category:"歴史", year:2018, price:2600},
+    {name:"小さな幸せの見つけ方", author:"中村 花", category:"自己啓発", year:2025, price:1500},
+    {name:"森のレストラン", author:"松本 結衣", category:"小説", year:2022, price:1250},
+    {name:"科学で読み解く世界", author:"加藤 翔", category:"科学", year:2021, price:2300},
+    {name:"忘れられた駅", author:"青山 千尋", category:"ミステリー", year:2019, price:1380},
+    {name:"異世界の旅人", author:"西野 悠真", category:"ファンタジー", year:2025, price:2100},
+    {name:"人生を楽しむ方法", author:"吉田 心", category:"エッセイ", year:2024, price:1550},
+    {name:"仕事の新しい考え方", author:"三浦 陸", category:"ビジネス", year:2020, price:1850},
+    {name:"古代文明の謎", author:"池田 蓮", category:"歴史", year:2023, price:3100}
+];
+
+// 集計処理
+const total = books.length;
+
+const average = books.reduce((sum, book) => {
+    return sum + book.price;
+}, 0) / total;
+
+const max = Math.max(...books.map(book => book.price));
+
+document.getElementById("totalBooks").textContent =
+    total + " 冊";
+
+document.getElementById("averagePrice").textContent =
+    Math.round(average).toLocaleString() + " 円";
+
+document.getElementById("maxPrice").textContent =
+    max.toLocaleString() + " 円";
+
+// DataTablesの初期化
+$(document).ready(function() {
+
+    const table = new DataTable("#bookTable", {
+
+        // JavaScriptの配列を利用
+        data: books,
+
+        // 各列の設定
+        columns: [
+            { data: "name", title: "書籍名" },
+            { data: "author", title: "著者名" },
+            {
+                data: "category",
+                title: "ジャンル",
+                render: function(data, type) {
+                    if (type === "display") {
+                        return '<span class="genre">' + data + '</span>';
+                    }
+                    return data;
+                }
+            },
+            { data: "year", title: "出版年" },
+            {
+                data: "price",
+                title: "価格",
+                render: function(data, type) {
+                    if (type === "display") {
+                        return '<span class="price">' +
+                            data.toLocaleString() + '円</span>';
+                    }
+                    return data;
+                }
+            }
+        ],
+
+        // 初期表示10件
+        pageLength: 10,
+
+        // 表示件数の選択
+        lengthMenu: [5, 10, 15, 20, 25],
+
+        // 出版年の新しい順
+        order: [[3, "desc"]],
+
+        // 日本語表示
+        language: {
+            search: "キーワード検索：",
+            lengthMenu: "_MENU_ 件表示",
+            info: "_TOTAL_ 件中 _START_ ～ _END_ 件表示",
+            infoEmpty: "データがありません",
+            infoFiltered: "（全 _MAX_ 件から絞り込み）",
+            zeroRecords: "該当するデータがありません",
+            paginate: {
+                first: "最初",
+                last: "最後",
+                next: "次へ",
+                previous: "前へ"
+            }
+        },
+
+        responsive: true
+    });
+
+    // ジャンル検索
+    $("#genreFilter").on("change", function() {
+
+        table.column(2).search(this.value).draw();
+
+    });
+
+});
+
+</script>
+
+</body>
+</html>
